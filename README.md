@@ -6,6 +6,8 @@
 
 A minimal FastAPI sandbox for verifying HOOPS AI WebAPI capabilities.
 
+For the background and the design decisions behind this sandbox — why a WebAPI, what mattered, and what is still unverified — see the forum post [Wrapping HOOPS AI as a REST API with FastAPI](https://forum.techsoft3d.com/t/wrapping-hoops-ai-as-a-rest-api-with-fastapi/5168).
+
 ## Overview
 
 | Endpoint | Description |
@@ -121,6 +123,8 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload
 sudo systemctl enable --now hoops-ai-webapi
 ```
+
+For running HOOPS AI headless on Linux, see the forum post [I tried running HOOPS AI v1.1 headless on Ubuntu 24.04 (EC2)](https://forum.techsoft3d.com/t/i-tried-running-hoops-ai-v1-1-headless-on-ubuntu-24-04-ec2/5165).
 
 ## Notes
 

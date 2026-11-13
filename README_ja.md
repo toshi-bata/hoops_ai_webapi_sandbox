@@ -6,9 +6,11 @@
 
 HOOPS AI WebAPI の機能を検証するための、最小構成の FastAPI サンドボックスです。
 
-## Overview
+このサンドボックスの背景と設計上の判断 — なぜ WebAPI なのか、何を重視したのか、何がまだ未検証なのか — については、フォーラム記事 [Wrapping HOOPS AI as a REST API with FastAPI](https://forum.techsoft3d.com/t/wrapping-hoops-ai-as-a-rest-api-with-fastapi/5168) を参照してください。
 
-| Endpoint | 説明 |
+## 概要
+
+| エンドポイント | 説明 |
 |---|---|
 | `POST /cad/load` | CAD ファイルをアップロードして BRep の面／エッジ属性を受け取ります（HOOPSLoader 経由で Exchange を検証） |
 | `POST /mfr/inference` | CAD ファイルをアップロードして面ごとの MFR フィーチャー予測を受け取ります |
@@ -18,7 +20,7 @@ HOOPS AI WebAPI の機能を検証するための、最小構成の FastAPI サ�
 > キューイング、スケーリング、アップロードサイズの制限はいずれもありません。
 > そのまま公開サーバーとして公開しないでください。
 
-## What is not included
+## 含まれないもの
 
 MIT ライセンスが対象とするのは、このリポジトリのコードだけです。次のものは
 含まれておらず、このリポジトリで再配布もされません。
@@ -30,15 +32,15 @@ MIT ライセンスが対象とするのは、このリポジトリのコード�
 HOOPS AI SDK および学習済みモデルは、各自の Tech Soft 3D との契約に従います。
 再配布できる範囲はその契約条件によりますので、条件を確認してください。
 
-## Prerequisites
+## 前提条件
 
 - Python 3.12
 - `hoops_ai` パッケージ（有効なライセンスとともに別途インストールが必要です）
 - HOOPS AI ライセンスキー
 
-## Setup
+## セットアップ
 
-### 1. Install dependencies
+### 1. 依存パッケージのインストール
 
 ```bash
 pip install -r requirements.txt
@@ -46,7 +48,7 @@ pip install -r requirements.txt
 
 > `hoops_ai` は `requirements.txt` には含まれていません。Tech Soft 3D のインストール手順に従って別途インストールしてください。
 
-### 2. Configure environment variables
+### 2. 環境変数の設定
 
 `.env.example` を `.env` にコピーして、各自の値を記入します。
 
@@ -54,7 +56,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-| Variable | 必須 | 説明 |
+| 変数 | 必須 | 説明 |
 |---|---|---|
 | `HOOPS_AI_LICENSE` | ✅ | HOOPS AI ライセンスキー |
 | `HOOPS_AI_NOTEBOOK_DIR` | MFR のみ | notebooks ディレクトリへのパス |
@@ -66,7 +68,7 @@ MFR エンドポイントを使う場合、学習済みモデルは次の場所�
 <HOOPS_AI_NOTEBOOK_DIR>/../packages/trained_ml_models/<HOOPS_AI_MFR_MODEL_NAME>
 ```
 
-## Running the server
+## サーバーの起動
 
 HOOPS AI の仮想環境（venv）の Python インタープリターを使用します。
 
@@ -98,7 +100,7 @@ C:\path\to\hoops_ai\.venv\Scripts\python.exe main.py --host 0.0.0.0 --port 8000 
 
 起動すると、対話型の API ドキュメント（Swagger UI）が `http://localhost:8000/docs` で利用できます。
 
-### Running as a Linux systemd service
+### Linux の systemd サービスとして実行する
 
 `ExecStart` には HOOPS AI の venv のインタープリターのフルパスを使用します。
 
@@ -122,9 +124,11 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now hoops-ai-webapi
 ```
 
-## Notes
+HOOPS AI を Linux 上で headless で動かす手順については、フォーラム記事 [I tried running HOOPS AI v1.1 headless on Ubuntu 24.04 (EC2)](https://forum.techsoft3d.com/t/i-tried-running-hoops-ai-v1-1-headless-on-ubuntu-24-04-ec2/5165) を参照してください。
 
-### Concurrent requests
+## 注意事項
+
+### 同時リクエスト
 
 すべての HOOPS 呼び出し（CAD の読み込みと MFR 推論）は 1 つのロックで直列化
 されているため、サーバーは一度に 1 リクエストずつ処理します。別のリクエストの
@@ -132,7 +136,7 @@ sudo systemctl enable --now hoops-ai-webapi
 検証していないため、これは意図的に安全側に倒した選択です。スループットが必要な
 場合は、複数のプロセスに分けて実行してください。
 
-### Windows power throttling
+### Windows の電力スロットリング
 
 Windows 11 では、サーバーのコンソールウィンドウが隠れていたり最小化されていたり
 すると、OS が EcoQoS の電力スロットリングを適用し、処理を効率コアにスケジュール
@@ -140,13 +144,13 @@ Windows 11 では、サーバーのコンソールウィンドウが隠れてい
 [`power_throttling.py`](https://github.com/toshi-bata/hoops_ai_similarity_search_server/blob/f7211a4/power_throttling.py)
 を参照してください。
 
-## Testing from the terminal
+## ターミナルからのテスト
 
 リモートマシンからテストする場合は、`localhost` をサーバーの IP アドレスに
 置き換えてください。あらかじめサーバーのファイアウォールでポート `8000` が
 開いていることを確認してください。
 
-### Health check
+### ヘルスチェック
 
 ```bash
 curl http://localhost:8000/
@@ -178,7 +182,7 @@ curl.exe -X POST http://localhost:8000/mfr/inference -F "file=@C:\path\to\part.s
 
 > `http://localhost:8000/docs` の Swagger UI を使って対話的にテストすることもできます。
 
-## Endpoint details
+## エンドポイントの詳細
 
 ### `POST /cad/load`
 
@@ -237,7 +241,7 @@ CAD ファイルをアップロードします。学習済みの `GraphNodeClass
 }
 ```
 
-## Project structure
+## プロジェクト構成
 
 ```
 hoops_ai_webapi_sandbox/
