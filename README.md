@@ -1,4 +1,8 @@
+<!-- A Japanese translation is maintained in README_ja.md. When you change either README, update the other so both languages stay in sync. -->
+
 # hoops_ai_webapi_sandbox
+
+**Languages:** English | [日本語](README_ja.md)
 
 A minimal FastAPI sandbox for verifying HOOPS AI WebAPI capabilities.
 
@@ -242,5 +246,6 @@ hoops_ai_webapi_sandbox/
 │   └── mfr.py           # POST /mfr/inference
 ├── requirements.txt
 ├── .env.example
-└── README.md
+├── README.md
+└── README_ja.md
 ```
