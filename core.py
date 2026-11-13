@@ -12,6 +12,7 @@ import os
 import pathlib
 import shutil
 import ssl
+import threading
 import uuid
 from contextlib import redirect_stdout
 from typing import Any
@@ -21,6 +22,17 @@ ENV_FILE_PATH = APP_ROOT / ".env"
 UPLOAD_DIR = APP_ROOT / "uploads"
 
 _mfr_inference_model = None
+
+# FastAPI runs plain `def` handlers in a thread pool, so HOOPSLoader loading and
+# MFR inference can run concurrently within a single process. Whether HOOPS is
+# safe to call that way has not been verified here, so we stay on the safe side
+# and serialize every HOOPS call: concurrent requests simply queue up and are
+# handled one at a time. If you need throughput, run several processes instead.
+_hoops_lock = threading.Lock()
+
+# Guards the lazy, one-time creation of the MFR inference model so two
+# concurrent requests cannot build it twice.
+_mfr_model_lock = threading.Lock()
 
 DEFAULT_MFR_LABELS: dict[int, str] = {
     0: "no-label",
@@ -117,40 +129,42 @@ def load_brep_info(cad_file_path: pathlib.Path) -> dict[str, Any]:
     from hoops_ai.cadaccess import HOOPSLoader, HOOPSTools
     from hoops_ai.cadencoder import BrepEncoder
 
-    cad_loader = HOOPSLoader()
-    model = cad_loader.create_from_file(str(cad_file_path))
+    # Serialize HOOPS access: handle one request at a time (see _hoops_lock).
+    with _hoops_lock:
+        cad_loader = HOOPSLoader()
+        model = cad_loader.create_from_file(str(cad_file_path))
 
-    tools = HOOPSTools()
-    tools.adapt_brep(model)
+        tools = HOOPSTools()
+        tools.adapt_brep(model)
 
-    brep_encoder = BrepEncoder(model.get_brep())
+        brep_encoder = BrepEncoder(model.get_brep())
 
-    [face_types, face_areas, face_centroids, face_loops], face_types_descr = (
-        brep_encoder.push_face_attributes()
-    )
-    [edge_types, edge_lengths, edge_dihedrals, edge_convexities], edge_types_descr = (
-        brep_encoder.push_edge_attributes()
-    )
+        [face_types, face_areas, face_centroids, face_loops], face_types_descr = (
+            brep_encoder.push_face_attributes()
+        )
+        [edge_types, edge_lengths, edge_dihedrals, edge_convexities], edge_types_descr = (
+            brep_encoder.push_edge_attributes()
+        )
 
-    return {
-        "filename": cad_file_path.name,
-        "faces": {
-            "count": len(face_types) if hasattr(face_types, "__len__") else None,
-            "types": json_safe(face_types),
-            "areas": json_safe(face_areas),
-            "centroids": json_safe(face_centroids),
-            "loops": json_safe(face_loops),
-            "types_description": json_safe(face_types_descr),
-        },
-        "edges": {
-            "count": len(edge_types) if hasattr(edge_types, "__len__") else None,
-            "types": json_safe(edge_types),
-            "lengths": json_safe(edge_lengths),
-            "dihedrals": json_safe(edge_dihedrals),
-            "convexities": json_safe(edge_convexities),
-            "types_description": json_safe(edge_types_descr),
-        },
-    }
+        return {
+            "filename": cad_file_path.name,
+            "faces": {
+                "count": len(face_types) if hasattr(face_types, "__len__") else None,
+                "types": json_safe(face_types),
+                "areas": json_safe(face_areas),
+                "centroids": json_safe(face_centroids),
+                "loops": json_safe(face_loops),
+                "types_description": json_safe(face_types_descr),
+            },
+            "edges": {
+                "count": len(edge_types) if hasattr(edge_types, "__len__") else None,
+                "types": json_safe(edge_types),
+                "lengths": json_safe(edge_lengths),
+                "dihedrals": json_safe(edge_dihedrals),
+                "convexities": json_safe(edge_convexities),
+                "types_description": json_safe(edge_types_descr),
+            },
+        }
 
 
 # ---------------------------------------------------------------------------
@@ -159,8 +173,12 @@ def load_brep_info(cad_file_path: pathlib.Path) -> dict[str, Any]:
 
 def _get_mfr_inference_model():
     global _mfr_inference_model
+    # Double-checked locking: avoid taking the lock on the common path where the
+    # model already exists, but guard the one-time creation so it runs once.
     if _mfr_inference_model is None:
-        _mfr_inference_model = _create_mfr_inference_model()
+        with _mfr_model_lock:
+            if _mfr_inference_model is None:
+                _mfr_inference_model = _create_mfr_inference_model()
     return _mfr_inference_model
 
 
@@ -186,17 +204,19 @@ def _create_mfr_inference_model():
 
 def run_mfr_inference(cad_file_path: pathlib.Path) -> dict[str, Any]:
     """Run MFR inference on a CAD file and return per-face feature predictions."""
-    model = _get_mfr_inference_model()
-    ml_input = model.preprocess(str(cad_file_path))
-    predictions, probabilities = model.predict_and_postprocess(ml_input)
+    # Serialize HOOPS access: handle one request at a time (see _hoops_lock).
+    with _hoops_lock:
+        model = _get_mfr_inference_model()
+        ml_input = model.preprocess(str(cad_file_path))
+        predictions, probabilities = model.predict_and_postprocess(ml_input)
 
-    preds = json_safe(predictions)
-    named = [DEFAULT_MFR_LABELS.get(int(p), str(p)) for p in preds]
+        preds = json_safe(predictions)
+        named = [DEFAULT_MFR_LABELS.get(int(p), str(p)) for p in preds]
 
-    return {
-        "filename": cad_file_path.name,
-        "face_count": len(preds),
-        "predictions": preds,
-        "feature_names": named,
-        "probabilities": json_safe(probabilities),
-    }
+        return {
+            "filename": cad_file_path.name,
+            "face_count": len(preds),
+            "predictions": preds,
+            "feature_names": named,
+            "probabilities": json_safe(probabilities),
+        }

@@ -1,0 +1,15 @@
+# Secrets -- the .env file holds your HOOPS AI license key.
+# Keeping it out of version control is the single most important rule here;
+# never commit .env.
+.env
+
+# Uploaded CAD files (temporary request payloads)
+uploads/
+
+# MFR inference output
+out/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

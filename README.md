@@ -10,6 +10,22 @@ A minimal FastAPI sandbox for verifying HOOPS AI WebAPI capabilities.
 | `POST /mfr/inference` | Upload a CAD file and receive per-face MFR feature predictions |
 | `GET /` | Health check |
 
+> **This is sample code, not a product.** It has no authentication, no request
+> queuing, no scaling, and no limit on upload size. Do not expose it as-is as a
+> public server.
+
+## What is not included
+
+The MIT license covers only the code in this repository. Not included, and not
+redistributed by this repository:
+
+- the HOOPS AI SDK (installed separately with your own HOOPS AI license key);
+- the pretrained MFR checkpoint (`ts3d_162k_mfr.ckpt`);
+- any CAD data.
+
+The HOOPS AI SDK and the trained models are governed by your own agreement with
+Tech Soft 3D; what you may redistribute depends on those terms.
+
 ## Prerequisites
 
 - Python 3.12
@@ -78,6 +94,47 @@ C:\path\to\hoops_ai\.venv\Scripts\python.exe main.py --host 0.0.0.0 --port 8000 
 
 Once started, the interactive API docs (Swagger UI) are available at `http://localhost:8000/docs`.
 
+### Running as a Linux systemd service
+
+Use the full interpreter path from the HOOPS AI venv in `ExecStart`:
+
+```ini
+# /etc/systemd/system/hoops-ai-webapi.service
+[Unit]
+Description=HOOPS AI WebAPI Sandbox
+After=network.target
+
+[Service]
+WorkingDirectory=/path/to/hoops_ai_webapi_sandbox
+ExecStart=/path/to/hoops_ai/.venv/bin/python main.py --host 0.0.0.0 --port 8000
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now hoops-ai-webapi
+```
+
+## Notes
+
+### Concurrent requests
+
+All HOOPS calls (CAD loading and MFR inference) are serialized with a single
+lock, so the server processes one request at a time; requests that arrive while
+another is running simply wait their turn. Concurrent use of HOOPS has not been
+verified here, so this is a deliberate safe-side choice. If you need throughput,
+run several processes instead.
+
+### Windows power throttling
+
+On Windows 11, if the server's console window is hidden or minimized, the OS may
+apply EcoQoS power throttling and schedule the work onto the efficiency cores,
+which can slow processing down. For one way to opt out, see
+[`power_throttling.py`](https://github.com/toshi-bata/hoops_ai_similarity_search_server/blob/f7211a4/power_throttling.py).
+
 ## Testing from the terminal
 
 Replace `localhost` with the server's IP address when testing from a remote machine.
@@ -119,7 +176,9 @@ curl.exe -X POST http://localhost:8000/mfr/inference -F "file=@C:\path\to\part.s
 
 ### `POST /cad/load`
 
-Upload a CAD file (e.g. STEP, IGES, STL). The file is loaded with `HOOPSLoader` and BRep face/edge attributes are returned.
+Upload a CAD file (e.g. STEP, IGES). The file is loaded with `HOOPSLoader` and BRep face/edge attributes are returned.
+
+> STL is not supported here: it is a mesh-only format with no B-rep, so `BrepEncoder` cannot extract face/edge attributes from it.
 
 **Request:** `multipart/form-data` with a `file` field containing the CAD file.
 
@@ -150,6 +209,13 @@ Upload a CAD file (e.g. STEP, IGES, STL). The file is loaded with `HOOPSLoader` 
 ### `POST /mfr/inference`
 
 Upload a CAD file. MFR inference is run using a pre-trained `GraphNodeClassification` model, returning per-face feature label IDs and names.
+
+The default model `ts3d_162k_mfr.ckpt` ships with HOOPS AI; according to the HOOPS AI tutorial (`5a_infer_features_using_cad_as_input.ipynb`) it was trained on data built from the public CADSynth and MFInstSeg datasets.
+
+> Zhang, Shuming (2024). CADSynth: A Dataset for Machining Feature Recognition in B-rep Models. V1.
+> Science Data Bank. https://doi.org/10.57760/sciencedb.17011
+>
+> MFInstSeg: https://aistudio.baidu.com/datasetdetail/211864?lang=en
 
 **Request:** `multipart/form-data` with a `file` field containing the CAD file.
 
