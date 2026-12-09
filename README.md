@@ -37,6 +37,7 @@ Tech Soft 3D; what you may redistribute depends on those terms.
 - Python 3.12
 - `hoops_ai` package (must be installed separately with a valid license)
 - HOOPS AI license key
+- Tested with HOOPS AI 1.2.0 (also works with 1.1)
 
 ## Setup
 
@@ -59,7 +60,7 @@ cp .env.example .env
 | Variable | Required | Description |
 |---|---|---|
 | `HOOPS_AI_LICENSE` | ✅ | HOOPS AI license key |
-| `HOOPS_AI_NOTEBOOK_DIR` | MFR only | Path to the notebooks directory |
+| `HOOPS_AI_NOTEBOOK_DIR` | MFR only | Path to the `notebooks` folder of the HOOPS AI tutorials repository (`HOOPS-AI-tutorials`) |
 | `HOOPS_AI_MFR_MODEL_NAME` | MFR only | Trained model filename under `packages/trained_ml_models/` (e.g. `ts3d_162k_mfr.ckpt`) |
 
 When using the MFR endpoint, the trained model must exist at:
@@ -67,6 +68,12 @@ When using the MFR endpoint, the trained model must exist at:
 ```
 <HOOPS_AI_NOTEBOOK_DIR>/../packages/trained_ml_models/<HOOPS_AI_MFR_MODEL_NAME>
 ```
+
+Clone the [HOOPS AI tutorials repository](https://github.com/techsoft3d/HOOPS-AI-tutorials)
+and extract the tutorial data into it so that the `packages` folder sits next to
+the `notebooks` folder. The tutorial data includes `ts3d_162k_mfr.ckpt` under
+`packages/trained_ml_models/`. See also the
+[HOOPS AI tutorials documentation](https://docs.techsoft3d.com/hoops/ai/tutorials/index.html).
 
 ## Running the server
 
@@ -218,7 +225,7 @@ Upload a CAD file (e.g. STEP, IGES). The file is loaded with `HOOPSLoader` and B
 
 Upload a CAD file. MFR inference is run using a pre-trained `GraphNodeClassification` model, returning per-face feature label IDs and names.
 
-The default model `ts3d_162k_mfr.ckpt` ships with HOOPS AI; according to the HOOPS AI tutorial (`5a_infer_features_using_cad_as_input.ipynb`) it was trained on data built from the public CADSynth and MFInstSeg datasets.
+The default model `ts3d_162k_mfr.ckpt` comes with the HOOPS AI tutorial data (`packages/trained_ml_models/`); according to the HOOPS AI 1.1 tutorial (`5a_infer_features_using_cad_as_input.ipynb`) it was trained on data built from the public CADSynth and MFInstSeg datasets. In HOOPS AI 1.2, the same model is described in `10_recognize_machining_features.ipynb`.
 
 > Zhang, Shuming (2024). CADSynth: A Dataset for Machining Feature Recognition in B-rep Models. V1.
 > Science Data Bank. https://doi.org/10.57760/sciencedb.17011

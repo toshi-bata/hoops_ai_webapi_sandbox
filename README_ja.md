@@ -37,6 +37,7 @@ HOOPS AI SDK および学習済みモデルは、各自の Tech Soft 3D との�
 - Python 3.12
 - `hoops_ai` パッケージ（有効なライセンスとともに別途インストールが必要です）
 - HOOPS AI ライセンスキー
+- 動作確認済みの版: HOOPS AI 1.2.0（1.1 でも動作します）
 
 ## セットアップ
 
@@ -59,7 +60,7 @@ cp .env.example .env
 | 変数 | 必須 | 説明 |
 |---|---|---|
 | `HOOPS_AI_LICENSE` | ✅ | HOOPS AI ライセンスキー |
-| `HOOPS_AI_NOTEBOOK_DIR` | MFR のみ | notebooks ディレクトリへのパス |
+| `HOOPS_AI_NOTEBOOK_DIR` | MFR のみ | HOOPS AI のチュートリアルリポジトリ（`HOOPS-AI-tutorials`）の `notebooks` フォルダーへのパス |
 | `HOOPS_AI_MFR_MODEL_NAME` | MFR のみ | `packages/trained_ml_models/` 以下の学習済みモデルのファイル名（例: `ts3d_162k_mfr.ckpt`） |
 
 MFR エンドポイントを使う場合、学習済みモデルは次の場所に存在する必要があります。
@@ -67,6 +68,13 @@ MFR エンドポイントを使う場合、学習済みモデルは次の場所�
 ```
 <HOOPS_AI_NOTEBOOK_DIR>/../packages/trained_ml_models/<HOOPS_AI_MFR_MODEL_NAME>
 ```
+
+[HOOPS AI のチュートリアルリポジトリ](https://github.com/techsoft3d/HOOPS-AI-tutorials)
+を取得し、そこにチュートリアル用データを展開して、`packages` フォルダーが
+`notebooks` フォルダーの隣に来るようにしてください。チュートリアル用データには、
+`packages/trained_ml_models/` 以下に `ts3d_162k_mfr.ckpt` が含まれています。
+[HOOPS AI チュートリアルのドキュメント](https://docs.techsoft3d.com/hoops/ai/tutorials/index.html)
+も参照してください。
 
 ## サーバーの起動
 
@@ -220,7 +228,7 @@ CAD ファイル（例: STEP, IGES）をアップロードします。ファイ�
 
 CAD ファイルをアップロードします。学習済みの `GraphNodeClassification` モデルを使って MFR 推論を実行し、面ごとのフィーチャーのラベル ID と名前を返します。
 
-既定のモデル `ts3d_162k_mfr.ckpt` は HOOPS AI に付属します。HOOPS AI チュートリアル（`5a_infer_features_using_cad_as_input.ipynb`）によれば、公開データセットの CADSynth と MFInstSeg から作ったデータで学習されています。
+既定のモデル `ts3d_162k_mfr.ckpt` は HOOPS AI のチュートリアル用データ（`packages/trained_ml_models/`）に含まれています。HOOPS AI 1.1 のチュートリアル（`5a_infer_features_using_cad_as_input.ipynb`）によれば、公開データセットの CADSynth と MFInstSeg から作ったデータで学習されています。HOOPS AI 1.2 では、同じモデルの説明が `10_recognize_machining_features.ipynb` にあります。
 
 > Zhang, Shuming (2024). CADSynth: A Dataset for Machining Feature Recognition in B-rep Models. V1.
 > Science Data Bank. https://doi.org/10.57760/sciencedb.17011

@@ -184,7 +184,13 @@ def _get_mfr_inference_model():
 
 def _create_mfr_inference_model():
     from hoops_ai.cadaccess import HOOPSLoader
-    from hoops_ai.ml.EXPERIMENTAL import FlowInference, GraphNodeClassification
+    # FlowInference is public in hoops_ai.ml from HOOPS AI 1.2; 1.1 only exposes it
+    # under hoops_ai.ml.EXPERIMENTAL, so fall back to keep 1.1 working.
+    try:
+        from hoops_ai.ml import FlowInference          # public from HOOPS AI 1.2
+    except ImportError:
+        from hoops_ai.ml.EXPERIMENTAL import FlowInference  # HOOPS AI 1.1
+    from hoops_ai.ml.EXPERIMENTAL import GraphNodeClassification
 
     load_env_file()
     notebooks_dir = pathlib.Path(get_required_env("HOOPS_AI_NOTEBOOK_DIR"))
