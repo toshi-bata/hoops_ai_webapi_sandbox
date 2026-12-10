@@ -3,11 +3,15 @@ Minimal helpers shared across routers.
 
 Environment variables (place in .env):
   HOOPS_AI_LICENSE          - license key (required)
-  HOOPS_AI_NOTEBOOK_DIR     - path to the notebooks directory (required for MFR)
+  HOOPS_AI_TUTORIALS_DIR    - folder holding HOOPS-AI-tutorials (notebooks/) and its data
+                              package (packages/) (required for MFR). The deprecated
+                              HOOPS_AI_NOTEBOOK_DIR (the notebooks/ folder) is still read
+                              when this is unset.
   HOOPS_AI_MFR_MODEL_NAME   - trained model filename under packages/trained_ml_models/ (required for MFR)
 """
 
 import io
+import logging
 import os
 import pathlib
 import shutil
@@ -20,6 +24,8 @@ from typing import Any
 APP_ROOT = pathlib.Path(__file__).resolve().parent
 ENV_FILE_PATH = APP_ROOT / ".env"
 UPLOAD_DIR = APP_ROOT / "uploads"
+
+logger = logging.getLogger(__name__)
 
 _mfr_inference_model = None
 
@@ -89,6 +95,39 @@ def get_required_env(name: str) -> str:
             f"Set it in {ENV_FILE_PATH.name} or the environment."
         )
     return value
+
+
+TUTORIALS_DIR_ENV = "HOOPS_AI_TUTORIALS_DIR"
+# Former variable, which pointed at the notebooks/ folder itself. Still read when
+# the new name is unset, so an existing .env keeps working; using it logs a
+# deprecation warning once per process.
+LEGACY_NOTEBOOK_DIR_ENV = "HOOPS_AI_NOTEBOOK_DIR"
+
+_legacy_notebook_dir_warned = False
+
+
+def get_tutorials_dir() -> pathlib.Path:
+    """Return the folder holding HOOPS-AI-tutorials (notebooks/) and packages/.
+
+    ``HOOPS_AI_TUTORIALS_DIR`` wins when it is set. Otherwise the deprecated
+    ``HOOPS_AI_NOTEBOOK_DIR`` is used and its parent is taken as the tutorials
+    folder. An empty value counts as unset.
+    """
+    global _legacy_notebook_dir_warned
+    value = os.environ.get(TUTORIALS_DIR_ENV)
+    if value:
+        return pathlib.Path(value)
+    legacy = os.environ.get(LEGACY_NOTEBOOK_DIR_ENV)
+    if legacy:
+        if not _legacy_notebook_dir_warned:
+            _legacy_notebook_dir_warned = True
+            logger.warning(
+                "%s is deprecated; use %s "
+                "(the folder that contains notebooks/ and packages/)",
+                LEGACY_NOTEBOOK_DIR_ENV, TUTORIALS_DIR_ENV,
+            )
+        return pathlib.Path(legacy).parent
+    return pathlib.Path(get_required_env(TUTORIALS_DIR_ENV))
 
 
 # ---------------------------------------------------------------------------
@@ -193,10 +232,10 @@ def _create_mfr_inference_model():
     from hoops_ai.ml.EXPERIMENTAL import GraphNodeClassification
 
     load_env_file()
-    notebooks_dir = pathlib.Path(get_required_env("HOOPS_AI_NOTEBOOK_DIR"))
+    tutorials_dir = get_tutorials_dir()
     model_name = get_required_env("HOOPS_AI_MFR_MODEL_NAME")
-    trained_model = notebooks_dir.parent / "packages" / "trained_ml_models" / model_name
-    output_dir = notebooks_dir / "out"
+    trained_model = tutorials_dir / "packages" / "trained_ml_models" / model_name
+    output_dir = tutorials_dir / "notebooks" / "out"
     output_dir.mkdir(parents=True, exist_ok=True)
 
     loader = HOOPSLoader()

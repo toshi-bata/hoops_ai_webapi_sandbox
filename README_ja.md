@@ -60,13 +60,13 @@ cp .env.example .env
 | 変数 | 必須 | 説明 |
 |---|---|---|
 | `HOOPS_AI_LICENSE` | ✅ | HOOPS AI ライセンスキー |
-| `HOOPS_AI_NOTEBOOK_DIR` | MFR のみ | HOOPS AI のチュートリアルリポジトリ（`HOOPS-AI-tutorials`）の `notebooks` フォルダーへのパス |
+| `HOOPS_AI_TUTORIALS_DIR` | MFR のみ | [HOOPS-AI-tutorials](https://github.com/techsoft3d/HOOPS-AI-tutorials)（`notebooks`）とそのデータパッケージ（`packages`）を置いたフォルダーの絶対パス。`packages` が `notebooks` の隣に来るように置きます。チェックポイントは `packages/trained_ml_models` から読み、MFR の出力は `notebooks/out` に書きます。例: `C:/SDK/HOOPS_AI/V1.2/HOOPS-AI-tutorials`。これが未設定のときは、以前の `HOOPS_AI_NOTEBOOK_DIR`（`notebooks` フォルダー自体を指す）も読みます（非推奨。警告がログに出ます）。 |
 | `HOOPS_AI_MFR_MODEL_NAME` | MFR のみ | `packages/trained_ml_models/` 以下の学習済みモデルのファイル名（例: `ts3d_162k_mfr.ckpt`） |
 
 MFR エンドポイントを使う場合、学習済みモデルは次の場所に存在する必要があります。
 
 ```
-<HOOPS_AI_NOTEBOOK_DIR>/../packages/trained_ml_models/<HOOPS_AI_MFR_MODEL_NAME>
+<HOOPS_AI_TUTORIALS_DIR>/packages/trained_ml_models/<HOOPS_AI_MFR_MODEL_NAME>
 ```
 
 [HOOPS AI のチュートリアルリポジトリ](https://github.com/techsoft3d/HOOPS-AI-tutorials)
@@ -258,6 +258,8 @@ hoops_ai_webapi_sandbox/
 ├── routers/
 │   ├── cad.py           # POST /cad/load
 │   └── mfr.py           # POST /mfr/inference
+├── tests/
+│   └── test_tutorials_dir.py  # SDK-free tests for HOOPS_AI_TUTORIALS_DIR
 ├── requirements.txt
 ├── .env.example
 ├── README.md

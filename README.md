@@ -60,13 +60,13 @@ cp .env.example .env
 | Variable | Required | Description |
 |---|---|---|
 | `HOOPS_AI_LICENSE` | ✅ | HOOPS AI license key |
-| `HOOPS_AI_NOTEBOOK_DIR` | MFR only | Path to the `notebooks` folder of the HOOPS AI tutorials repository (`HOOPS-AI-tutorials`) |
+| `HOOPS_AI_TUTORIALS_DIR` | MFR only | Absolute path to the folder where you placed [HOOPS-AI-tutorials](https://github.com/techsoft3d/HOOPS-AI-tutorials) (`notebooks`) and its data package (`packages`), so that `packages` sits next to `notebooks`. Checkpoints are read from `packages/trained_ml_models` and MFR output is written to `notebooks/out`. E.g. `C:/SDK/HOOPS_AI/V1.2/HOOPS-AI-tutorials`. The former `HOOPS_AI_NOTEBOOK_DIR` (the `notebooks` folder itself) is still read when this is unset (deprecated; a warning is logged). |
 | `HOOPS_AI_MFR_MODEL_NAME` | MFR only | Trained model filename under `packages/trained_ml_models/` (e.g. `ts3d_162k_mfr.ckpt`) |
 
 When using the MFR endpoint, the trained model must exist at:
 
 ```
-<HOOPS_AI_NOTEBOOK_DIR>/../packages/trained_ml_models/<HOOPS_AI_MFR_MODEL_NAME>
+<HOOPS_AI_TUTORIALS_DIR>/packages/trained_ml_models/<HOOPS_AI_MFR_MODEL_NAME>
 ```
 
 Clone the [HOOPS AI tutorials repository](https://github.com/techsoft3d/HOOPS-AI-tutorials)
@@ -255,6 +255,8 @@ hoops_ai_webapi_sandbox/
 ├── routers/
 │   ├── cad.py           # POST /cad/load
 │   └── mfr.py           # POST /mfr/inference
+├── tests/
+│   └── test_tutorials_dir.py  # SDK-free tests for HOOPS_AI_TUTORIALS_DIR
 ├── requirements.txt
 ├── .env.example
 ├── README.md
